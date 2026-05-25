@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메모 위젯</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: #ffffff;
+    color: #1a1a1a;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  .top {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .color-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform .15s, border-color .15s;
+    flex-shrink: 0;
+  }
+  .dot.active {
+    transform: scale(1.25);
+    border-color: #444;
+  }
+  .top input {
+    flex: 1;
+    min-width: 140px;
+    font-size: 14px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #1a1a1a;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .top input:focus {
+    border-color: #aaa;
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
+  }
+  .add-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #1a1a1a;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: background .15s;
+  }
+  .add-btn:hover { background: #f5f5f5; }
+  .add-btn:active { transform: scale(0.98); }
+  .memo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .memo {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #eee;
+    background: #fff;
+    animation: fadeIn .2s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .color-bar {
+    width: 4px;
+    min-height: 36px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    align-self: stretch;
+  }
+  .memo-text {
+    flex: 1;
+    font-size: 14px;
+    color: #1a1a1a;
+    line-height: 1.6;
+    word-break: break-all;
+  }
+  .del-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #bbb;
+    font-size: 16px;
+    padding: 2px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color .15s;
+  }
+  .del-btn:hover { color: #888; }
+  .empty {
+    font-size: 13px;
+    color: #bbb;
+    text-align: center;
+    padding: 2rem 0;
+  }
+  .color-label {
+    font-size: 11px;
+    color: #bbb;
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="color-dots" id="dots"></div>
+  <input type="text" id="inp" placeholder="메모를 입력하세요..." />
+  <button class="add-btn" onclick="addMemo()">
+    <i class="ti ti-plus"></i> 추가
+  </button>
+</div>
+<div class="memo-list" id="list">
+  <p class="empty" id="empty">메모가 없어요. 첫 메모를 추가해보세요!</p>
+</div>
+
+<script>
+const COLORS = [
+  { hex: '#7F77DD', label: '보라' },
+  { hex: '#1D9E75', label: '초록' },
+  { hex: '#378ADD', label: '파랑' },
+  { hex: '#D85A30', label: '주황' },
+  { hex: '#D4537E', label: '분홍' },
+  { hex: '#888780', label: '회색' },
+];
+
+let sel = 0;
+let memos = JSON.parse(localStorage.getItem('notion_memos') || '[]');
+
+const dotsEl = document.getElementById('dots');
+const listEl = document.getElementById('list');
+const inpEl = document.getElementById('inp');
+const emptyEl = document.getElementById('empty');
+
+COLORS.forEach((c, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.style.background = c.hex;
+  d.title = c.label;
+  d.onclick = () => {
+    sel = i;
+    document.querySelectorAll('.dot').forEach((x, j) => {
+      x.className = 'dot' + (j === i ? ' active' : '');
+    });
+  };
+  dotsEl.appendChild(d);
+});
+
+inpEl.addEventListener('keydown', e => { if (e.key === 'Enter') addMemo(); });
+
+function save() {
+  try { localStorage.setItem('notion_memos', JSON.stringify(memos)); } catch(e) {}
+}
+
+function addMemo() {
+  const txt = inpEl.value.trim();
+  if (!txt) return;
+  memos.push({ txt, color: COLORS[sel].hex, label: COLORS[sel].label, id: Date.now() });
+  inpEl.value = '';
+  save();
+  render();
+}
+
+function delMemo(id) {
+  memos = memos.filter(m => m.id !== id);
+  save();
+  render();
+}
+
+function render() {
+  emptyEl.style.display = memos.length ? 'none' : 'block';
+  listEl.querySelectorAll('.memo').forEach(e => e.remove());
+  memos.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'memo';
+    div.innerHTML = `
+      <div class="color-bar" style="background:${m.color}"></div>
+      <span class="memo-text">${m.txt}</span>
+      <button class="del-btn" aria-label="삭제"><i class="ti ti-x"></i></button>
+    `;
+    div.querySelector('.del-btn').onclick = () => delMemo(m.id);
+    listEl.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
